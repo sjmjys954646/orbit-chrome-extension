@@ -36,6 +36,18 @@ A blank new chat needs a conversation URL before Orbit can register it. Hover ov
 | Move or resize the panel | Drag the header to move it. Drag the upper-left or lower-right corner to resize it. |
 | Collapse or expand | Click the header minus, then the Orbit button to reopen. |
 
+## Continue a task in a new chat
+
+1. Start a new ChatGPT conversation and send a message so the page gets a conversation URL. Provide the context you want the new chat to have.
+2. Right-click the original star. If you have changed its name or note in the editor, save those edits first. Choose **대화 교체** (Replace conversation).
+3. Select a destination from the map by name or URL. The current tab appears first, then other open chats. Check the group and final characters of the conversation ID when titles match.
+4. Confirm with **교체하기**. Clicking the original star now opens the selected chat. Its location, workspace label, group and note stay in place. The separate destination star is absorbed. Its old note and independent placement are available in the local pre-change snapshot. Any previous conversations attached to that destination join the same history.
+5. Right-click a star marked ↶ and select **이전 대화 기록** (History). **열기** opens that conversation for reference. **대표로** makes it the current destination after confirmation. The displaced conversation goes into history. Dates indicate when a chat was replaced.
+
+Earlier conversations are excluded from automatic rediscovery. Removing the star from the map hides the entire set of IDs. Restoring hidden items allows fresh discovery of those chats as separate stars. Removing a star never deletes ChatGPT content.
+
+Each replacement overwrites the single automatic backup. Export the prior snapshot first if you need to keep it. To undo the last merge including both original stars, pause sync and use **⚙ → 이전 지도 복원** before another snapshot is created. Update every linked installation to 1.2.0 before sharing history. Older clients cannot read history records.
+
 ## Storage and limits
 
 Changes are shared across ChatGPT tabs in the same Chrome profile. Group and bubble coordinates, notes, camera and panel settings are saved locally. The pencil state and unfinished edit forms are per-tab. The extension only registers visible conversations and open tabs. Enabling optional sync shares map data, including notes, through Google Chrome Sync.
@@ -57,4 +69,4 @@ First connection keeps distinct records and favors established classifications o
 
 Chrome Sync allows 100 KiB total, 8 KiB per item and 512 items. Orbit uses one entry per group or conversation, including deletion markers. If a quota or network issue prevents a write, the local map and revision data are retained. Shorten long notes or remove unnecessary bubbles to reduce byte usage, then choose **다시 동기화**. Removing items leaves markers and does not free item slots. For large maps use JSON transfer with Orbit sync off.
 
-**이 기기에서 끄기** pauses this installation. Changes made while paused are eligible to upload when you reconnect. **사본 내보내기** exports the snapshot taken before the last connection or import. To swap that snapshot with the current map, pause sync and choose **이전 지도 복원**. Reconnecting can publish the restored version. **사본 삭제** removes the snapshot.
+**이 기기에서 끄기** pauses this installation. Changes made while paused are eligible to upload when you reconnect. **사본 내보내기** exports the snapshot taken before the last connection, import or replacement. To swap that snapshot with the current map, pause sync and choose **이전 지도 복원**. Reconnecting can publish the restored version. **사본 삭제** removes the snapshot.

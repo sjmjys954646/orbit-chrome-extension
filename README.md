@@ -17,13 +17,24 @@ No build step, API key, or server is required. The interface currently uses Kore
 
 Use the same Orbit extension ID on both computers. The easiest route is to install the same Chrome Web Store item on each computer. Sign in to the same Chrome account, enable extension sync and select **동의하고 동기화 켜기** (Agree and enable sync) in the first-run prompt on each device. Select **이 기기에서만 사용** (Use on this device only) to stay local. You can change this under ⚙ at any time. Start with the computer that has your preferred layout.
 
-Sync is optional and off by default. If enabled, Chrome Sync receives conversation IDs, URLs, titles, notes, group details, positions and hidden IDs. Open tabs, zoom, viewport and panel geometry stay specific to each device. [Read the migration and recovery guide](docs/GUIDE.md#moving-an-existing-map) before switching from a development install.
+Sync is optional and off by default. If enabled, Chrome Sync receives current and past conversation IDs, URLs, titles, replacement times, notes, group details, positions and hidden IDs. Open tabs, zoom, viewport and panel geometry stay specific to each device. [Read the migration and recovery guide](docs/GUIDE.md#moving-an-existing-map) before switching from a development install.
 
 ## Feature walkthroughs
 
 Open a feature to see its animated preview or follow its MP4 link to play it at full size. The clips show the shipped map interface with sample conversations. Tab switching and reopening use simulated browser state in the recording.
 
 <details open>
+<summary><strong>Continue a task in a new chat</strong></summary>
+
+Send the first message in your new chat. Right-click the original star and choose **대화 교체**. Select the new conversation and confirm. The star keeps its name, note, group and position. Use **이전 대화 기록** to revisit older chats. Orbit changes the link on your map. ChatGPT receives only the context you provide in the new chat.
+
+![Replace a conversation and revisit its history](docs/media/replace-chat.gif)
+
+[Play MP4 · 16 seconds](docs/media/replace-chat.mp4)
+
+</details>
+
+<details>
 <summary><strong>Discover conversations</strong></summary>
 
 Watch “Reading list” appear in the sidebar and in the Inbox. The new bubble is gray until its conversation opens.

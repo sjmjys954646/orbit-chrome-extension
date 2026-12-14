@@ -300,3 +300,102 @@ test('Invalid or embedded page choices do not enable sync',async()=>{
   assert.equal(h.db.linked,undefined);
   assert.deepEqual(h.cloud,{});
 });
+
+test('Replace preserves the original star, archives its URL and backs up the destination',async()=>{
+  const h=harness();
+  await h.scan('a','b');
+  await classify(h);
+  await h.send('move',{kind:'bubble',id:'a',x:23,y:-5});
+  await h.send('editBubble',{id:'b',patch:{description:'Standalone note'}});
+  const before=structuredClone(h.db.map);
+  await h.send('replace',{id:'a',destination:'b'});
+  const b=h.db.map.bubbles.b;
+  for (const key of ['name','description','group','x','y']) assert.equal(b[key],before.bubbles.a[key]);
+  assert.equal(b.url,url('b'));
+  assert.equal(h.db.map.history.a.owner,'b');
+  assert.equal(h.db.map.history.a.url,url('a'));
+  assert.deepEqual(h.db.backup,before);
+  await h.scan('a','b');
+  assert.deepEqual(Object.keys(h.db.map.bubbles),['b']);
+  assert.equal(h.db.map.bubbles.b.name,'Pilot');
+  await h.settings('rollback');
+  assert.deepEqual(h.db.map,before);
+});
+
+test('Viewing an older chat reuses the correct tab and keeps the current URL',async()=>{
+  const h=harness({},[{id:3,url:url('a'),windowId:8},{id:4,url:url('b'),windowId:2}]);
+  await h.send('start');
+  await h.send('replace',{id:'a',destination:'b'});
+  await h.send('open',{id:'b',historyId:'a'});
+  assert.deepEqual(h.calls[0],['update',3,{active:true}]);
+  await h.send('open',{id:'b'});
+  assert.deepEqual(h.calls[2],['update',4,{active:true}]);
+  h.tabs.length=0;
+  await h.send('open',{id:'b',historyId:'a'});
+  assert.equal(h.tabs[0].pendingUrl,url('a'));
+  assert.equal(h.db.map.bubbles.b.url,url('b'));
+});
+
+test('Repeated replacement, merging histories and promoting a previous chat conserve unique IDs',async()=>{
+  const h=harness();
+  await h.scan('a','b','c','d');
+  await h.send('replace',{id:'a',destination:'b'});
+  await h.send('replace',{id:'c',destination:'d'});
+  await h.send('replace',{id:'b',destination:'d'});
+  assert.equal(h.db.map.history.b.name,'b');
+  assert.equal(h.db.map.bubbles.d.name,'a');
+  await h.send('replace',{id:'d',destination:'a',fromHistory:true});
+  await h.scan('a','b','c','d');
+  assert.deepEqual(Object.keys(h.db.map.bubbles),['a']);
+  assert.deepEqual(Object.keys(h.db.map.history).sort(),['b','c','d']);
+  assert.ok(Object.values(h.db.map.history).every(item=>item.owner==='a'));
+  assert.equal(h.db.map.bubbles.a.url,url('a'));
+});
+
+test('History survives Chrome Sync, a restart, backup import and clearing a star',async()=>{
+  const lab=harness(),home=harness({},[],lab.cloud);
+  await lab.scan('a','b','c');
+  await lab.settings('enable');
+  await home.settings('enable');
+  await lab.send('replace',{id:'a',destination:'b'});
+  await lab.send('replace',{id:'b',destination:'c'});
+  await home.settings('retry');
+  const restart=harness(structuredClone(home.db),[],lab.cloud);
+  await restart.scan('a','b','c');
+  assert.deepEqual(restart.db.map.history,lab.db.map.history);
+  const dest=harness();
+  await dest.scan('a','b','c');
+  await dest.settings('import',{file:{format:'Orbit-1',map:restart.db.map}});
+  assert.deepEqual(dest.db.map.history,lab.db.map.history);
+  assert.deepEqual(Object.keys(dest.db.map.bubbles),['c']);
+  await home.send('remove',{id:'c'});
+  await lab.settings('retry');
+  await lab.scan('a','b','c');
+  assert.deepEqual(lab.db.map.history,{});
+  assert.deepEqual(lab.db.map.bubbles,{});
+  assert.deepEqual(Object.keys(lab.db.map.hidden).sort(),['a','b','c']);
+});
+
+test('Old maps migrate without a history field and invalid history URLs are rejected',async()=>{
+  const h=harness();
+  await h.scan('a','b');
+  delete h.db.map.history;
+  await h.send('replace',{id:'a',destination:'b'});
+  const file={format:'Orbit-1',map:structuredClone(h.db.map)};
+  file.map.history.a.url='https://example.org/c/a';
+  await assert.rejects(h.settings('import',{file}));
+  assert.equal(h.db.map.history.a.url,url('a'));
+});
+
+test('A stale replacement, missing destination, self-link or unrelated history is rejected',async()=>{
+  const h=harness();
+  await h.scan('a','b','c');
+  await assert.rejects(h.send('replace',{id:'a',destination:'a'}));
+  await assert.rejects(h.send('replace',{id:'a',destination:'z'}));
+  await assert.rejects(h.send('replace',{id:'a',destination:'b',expected:'stale'}));
+  await h.send('replace',{id:'a',destination:'b'});
+  const before=structuredClone(h.db.map);
+  await assert.rejects(h.send('replace',{id:'c',destination:'a',fromHistory:true}));
+  await assert.rejects(h.send('open',{id:'c',historyId:'a'}));
+  assert.deepEqual(h.db.map,before);
+});

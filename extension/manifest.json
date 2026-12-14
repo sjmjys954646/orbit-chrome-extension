@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Orbit · ChatGPT 대화 미니맵",
   "description": "ChatGPT 대화를 공간에 배치하고 열려 있는 탭으로 이동합니다.",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "minimum_chrome_version": "106",
   "permissions": [
     "storage"

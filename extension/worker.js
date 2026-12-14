@@ -62,22 +62,33 @@ async function handle(m,sender) {
   const b=map.bubbles[m.id], g=map.groups[m.id];
   switch (m.type) {
     case 'scan': if (!discover(map,m.items)) return; break;
+    case 'replace': {
+      const destination=m.fromHistory ? map.history?.[m.destination] : map.bubbles[m.destination];
+      if (m.expected && m.expected!==JSON.stringify([b,destination])) {
+        throw Error('다른 창에서 별이 변경되었습니다. 편집 창을 다시 열어 주세요.');
+      }
+      const backup = structuredClone(map);
+      Orbit.replace(map,m.id,m.destination,m.fromHistory===true);
+      await Workspace.save({map,backup});
+      return;
+    }
     case 'open': {
-      if (!b) throw Error('삭제된 버블입니다.');
-      const targets=(await chatTabs()).filter(t=>conversation(t.pendingUrl||t.url)?.id===b.id);
+      const entry = m.historyId ? map.history?.[m.historyId] : b;
+      if (!entry || (m.historyId && entry.owner!==m.id) || !b) throw Error('삭제된 버블입니다.');
+      const targets=(await chatTabs()).filter(t=>conversation(t.pendingUrl||t.url)?.id===entry.id);
       let t=targets.find(t=>t.id===sender.tab.id)||targets.find(t=>t.windowId===sender.tab.windowId)||targets[0];
       // A newly created tab may still expose only pendingUrl during a second click.
-      if (!t && recentlyCreated.has(b.id)) {
-        const pending=await chrome.tabs.get(recentlyCreated.get(b.id)).catch(()=>null);
-        if (pending && conversation(pending.pendingUrl||pending.url)?.id===b.id) t=pending;
-        else recentlyCreated.delete(b.id);
+      if (!t && recentlyCreated.has(entry.id)) {
+        const pending=await chrome.tabs.get(recentlyCreated.get(entry.id)).catch(()=>null);
+        if (pending && conversation(pending.pendingUrl||pending.url)?.id===entry.id) t=pending;
+        else recentlyCreated.delete(entry.id);
       }
       if (t) {
         await chrome.tabs.update(t.id,{active:true});
         await chrome.windows.update(t.windowId,{focused:true});
       } else {
-        const created=await chrome.tabs.create({windowId:sender.tab.windowId,url:b.url,active:true});
-        recentlyCreated.set(b.id,created.id);
+        const created=await chrome.tabs.create({windowId:sender.tab.windowId,url:entry.url,active:true});
+        recentlyCreated.set(entry.id,created.id);
       }
       return;
     }
@@ -105,7 +116,15 @@ async function handle(m,sender) {
       // Apply deltas to the latest coordinates so simultaneous drags compose.
       obj.x+=m.x; obj.y+=m.y; break;
     }
-    case 'remove': if (!b) return; delete map.bubbles[b.id]; map.hidden[b.id]=true; break;
+    case 'remove':
+      if (!b) return;
+      for (const item of Orbit.past(map,b.id)) {
+        delete map.history[item.id];
+        map.hidden[item.id]=true;
+      }
+      delete map.bubbles[b.id];
+      map.hidden[b.id]=true;
+      break;
     case 'restore': map.hidden={}; break;
     default: throw Error('알 수 없는 작업');
   }

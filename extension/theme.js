@@ -38,5 +38,20 @@ footer{height:32px;border-top:1px solid #313e55;color:#b4c2d6;font-size:10px}foo
 .choices .enableSync{background:#9ce3de;color:#102135;border-color:#9ce3de}
 .choices button:hover{filter:brightness(1.12)}
 .choices button:disabled{opacity:.65}
+.sheet{grid-template-columns:minmax(0,1fr);overflow-wrap:anywhere}
+.sheet .actions{flex-wrap:wrap}
+.sheet button:disabled{opacity:.5;cursor:default}
+.historyMark{font-size:14px;color:var(--c)}
+.flowBar,.historyRow{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.flowBar button,.historyRow button,.apply{padding:6px 9px;white-space:nowrap;border:1px solid #4d6480}
+.flowTitle{font-weight:650;font-size:14px;color:#c9f6ea}
+.flowText{color:#e1ebfb;line-height:1.55}
+.targets{display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
+.target,.historyRow{padding:9px;background:#1c2b43;border-radius:8px;text-align:left}
+.target:hover{background:#293f60}
+.muted{color:#adbed4;font-size:11px;line-height:1.55}
+.historyInfo{flex:1;min-width:0}
+.notice{color:#ffce97}
+.notice:empty{display:none}
 [hidden]{display:none!important}
 `;

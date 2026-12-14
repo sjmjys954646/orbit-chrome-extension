@@ -13,7 +13,7 @@ const Orbit = (() => {
   }
   function initial() {
     return {groups:{inbox:{id:inbox,name:'미분류',color:'#92c6ff',x:0,y:0}},
-      bubbles:{},hidden:{}, nextGroup:1};
+      bubbles:{},history:{},hidden:{}, nextGroup:1};
   }
   const view = {x:0,y:66,z:0.94};
   const frame = {right:18,bottom:22,w:400,h:315,fold:false};
@@ -38,7 +38,7 @@ const Orbit = (() => {
     let changed=false;
     for (const item of items) {
       const c=conversation(item.url);
-      if (!c || own(map.hidden,c.id)) continue;
+      if (!c || own(map.hidden,c.id) || map.history?.[c.id]) continue;
       const title=String(item.name||'').trim().slice(0,300);
       let b=map.bubbles[c.id];
       if (!b) {
@@ -50,5 +50,33 @@ const Orbit = (() => {
     }
     return changed;
   }
-  return {inbox,own,conversation,initial,view,frame,clamp,level,zoom,freeSlot,assign,discover};
+  function past(map,id) {
+    return Object.values(map.history || {}).filter(item=>item.owner===id)
+      .sort((a,b)=>b.archivedAt-a.archivedAt || a.id.localeCompare(b.id));
+  }
+
+  // Every conversation has one storage key. On replacement the old active
+  // record becomes a history record and the destination inherits the workspace.
+  function replace(map,sourceId,destinationId,fromHistory=false) {
+    const source = map.bubbles[sourceId];
+    const target = fromHistory ? map.history?.[destinationId] : map.bubbles[destinationId];
+    if (!source || !target || sourceId===destinationId ||
+        (fromHistory && target.owner!==sourceId)) {
+      throw Error('대화 목록이 변경되었습니다. 다시 선택하세요.');
+    }
+    const history = map.history ||= {};
+    const incoming = past(map,destinationId);
+    const previous = past(map,sourceId);
+    const now = Math.max(Date.now(),(previous[0]?.archivedAt || 0)+1,
+      (incoming[0]?.archivedAt || 0)+1);
+    for (const item of previous) item.owner = destinationId;
+    delete history[destinationId];
+    history[sourceId] = {id:sourceId,url:source.url,name:source.activeTitle || source.name,
+      owner:destinationId,archivedAt:now};
+    delete map.bubbles[sourceId];
+    map.bubbles[destinationId] = {...source,id:destinationId,url:target.url,
+      activeTitle:target.activeTitle || target.name,named:true,changedAt:now};
+  }
+
+  return {inbox,own,conversation,initial,view,frame,clamp,level,zoom,freeSlot,assign,discover,past,replace};
 })();

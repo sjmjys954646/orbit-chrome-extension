@@ -17,7 +17,7 @@
       <strong>◎ Orbit</strong>
       <h2 id="syncTitle">다른 기기에서도 이 지도를 쓸까요?</h2>
       <div id="syncInfo">
-        <p>동의하면 대화 ID·주소·제목, 메모, 그룹·좌표, 숨김 ID와 변경 정보를 Google의 Chrome 동기화 저장소에 전송합니다.</p>
+        <p>동의하면 현재·이전 대화 ID·주소·제목, 교체 시각, 메모, 그룹·좌표, 숨김 ID와 변경 정보를 Google의 Chrome 동기화 저장소에 전송합니다.</p>
         <p>같은 Google 계정으로 두 기기에서 Chrome 확장 프로그램 동기화와 Orbit 동기화를 켜세요. 열린 탭과 화면 설정은 기기별로 유지됩니다.</p>
       </div>
       <div class="choices">
@@ -101,7 +101,14 @@
       if(detail && obj.description){const desc=document.createElement('span');desc.className='desc';desc.textContent=obj.description;label.append(desc)}
     }
     el.append(label);
+    if(obj.activeTitle){
+      const mark=document.createElement('span');
+      mark.className='historyMark';
+      mark.textContent='↶';
+      el.append(mark);
+    }
     el.title=kind==='group'?obj.name+' · '+count+'개':obj.name+' · '+({current:'현재 탭',open:'열린 탭',closed:'닫힌 탭'})[status]+(obj.description?'\n'+obj.description:'');
+    if(obj.activeTitle)el.title+='\n대표 대화 · '+obj.activeTitle+'\n우클릭으로 이전 대화 기록 보기';
     return el;
   }
   let raf=0;
@@ -237,15 +244,131 @@
   $('.zoom').onclick=()=>zoomAt(1.25);$('.minus').onclick=()=>zoomAt(.8);
   $('.home').onclick=()=>focus(map.groups.inbox);
   $('.fold').onclick=()=>updateFrame({fold:true});$('.launcher').onclick=()=>updateFrame({fold:false});
+  function control(parent,text,fn,style=''){
+    const button=document.createElement('button');
+    button.type='button';
+    button.className=style;
+    button.textContent=text;
+    button.onclick=fn;
+    parent.append(button);
+    return button;
+  }
+  function line(parent,text,style=''){
+    const item=document.createElement('div');
+    item.className=style;
+    item.textContent=text;
+    parent.append(item);
+    return item;
+  }
+  function screen(title,back){
+    sheet.replaceChildren();
+    sheet.onsubmit=e=>e.preventDefault();
+    sheet.hidden=false;
+    sheet.scrollTop=0;
+    const bar=line(sheet,'','flowBar');
+    control(bar,'‹ 뒤로',back);
+    line(bar,title,'flowTitle');
+    control(bar,'닫기',()=>sheet.hidden=true);
+  }
+  function targetLabel(item){
+    const here=Orbit.conversation(location.href)?.id===item.id;
+    const state=here?'현재 탭':opened.has(item.id)?'열린 탭':'닫힘';
+    return state+' · '+(map.groups[item.group]?.name || '')+' · '+item.id.slice(-6);
+  }
+  function chooseConversation(source){
+    screen('대화 교체',()=>editor('bubble',source.id));
+    line(sheet,'“'+source.name+'”에서 이어갈 대화를 선택하세요.','flowText');
+    const search=document.createElement('input');
+    search.type='search';
+    search.placeholder='대화 이름 또는 주소 검색';
+    search.setAttribute('aria-label',search.placeholder);
+    sheet.append(search);
+    const results=line(sheet,'','targets');
+    const here=Orbit.conversation(location.href)?.id;
+    const rank=b=>b.id===here?0:opened.has(b.id)?1:2;
+    const candidates=Object.values(map.bubbles).filter(b=>b.id!==source.id)
+      .sort((a,b)=>rank(a)-rank(b) || a.name.localeCompare(b.name,'ko'));
+    function list(){
+      results.replaceChildren();
+      const query=search.value.trim().toLowerCase();
+      for(const item of candidates){
+        if(![item.name,item.activeTitle,item.url].some(s=>s?.toLowerCase().includes(query)))continue;
+        const button=control(results,item.name,()=>confirmSwitch(source,item,false),'target');
+        line(button,targetLabel(item),'muted');
+      }
+      if(!results.childElementCount){
+        line(results,query?'검색 결과가 없습니다.':'새 채팅에서 첫 메시지를 보내 대화 주소가 생긴 뒤 다시 열어 주세요.','muted');
+      }
+    }
+    search.oninput=list;
+    list();
+    search.focus();
+  }
+  function pastConversations(source){
+    screen('이전 대화 기록',()=>editor('bubble',source.id));
+    line(sheet,'대표 대화 · '+(source.activeTitle || source.name),'flowText');
+    const history=Orbit.past(map,source.id);
+    for(const item of history){
+      const row=line(sheet,'','historyRow');
+      const info=line(row,'','historyInfo');
+      line(info,item.name);
+      const date=new Date(item.archivedAt).toLocaleString('ko-KR',{dateStyle:'medium',timeStyle:'short'});
+      line(info,'교체일 '+date+' · '+item.id.slice(-6),'muted');
+      control(row,'열기',async()=>{
+        await flush();
+        await send('open',{id:source.id,historyId:item.id});
+        sheet.hidden=true;
+      });
+      control(row,'대표로',()=>confirmSwitch(source,item,true));
+    }
+  }
+  function confirmSwitch(source,item,fromHistory){
+    const back=()=>fromHistory?pastConversations(source):chooseConversation(source);
+    screen(fromHistory?'대표 대화 변경':'교체 확인',back);
+    line(sheet,source.activeTitle || source.name,'muted');
+    line(sheet,'→ '+(item.activeTitle || item.name),'flowTitle');
+    line(sheet,'기존 별의 이름·메모·그룹·위치를 유지합니다. 지금 대표 대화는 이전 기록에 남습니다.','flowText');
+    if(fromHistory){
+      line(sheet,'변경 전 지도를 로컬 사본으로 저장하며 기존 자동 사본은 교체됩니다.','muted');
+    }else{
+      const count=Orbit.past(map,item.id).length;
+      line(sheet,'선택한 별은 지도에서 합쳐집니다. '+(count?'이전 기록 '+count+'개도 함께 옮깁니다. ':'')+
+        '교체 전 지도를 로컬 사본으로 저장하며 기존 자동 사본은 교체됩니다.','muted');
+      if(item.description)line(sheet,'선택한 별의 메모는 사본에만 남습니다. “'+item.description+'”','notice');
+    }
+    const error=line(sheet,'','notice');
+    const confirm=control(sheet,fromHistory?'이 대화를 대표로 지정':'교체하기',async()=>{
+      confirm.disabled=true;
+      try {
+        await send('replace',{id:source.id,destination:item.id,fromHistory,
+          expected:JSON.stringify([source,item])});
+        sheet.hidden=true;
+        tip('대표 대화를 변경했습니다. 별을 클릭하면 열립니다.');
+      } catch(e){
+        error.textContent=e.message;
+        confirm.disabled=false;
+      }
+    },'save apply');
+  }
   function editor(kind,id){
     const isBubble=kind==='bubble',isNew=kind==='new';
     const obj=isNew?{name:'',color:'#bbaaff'}:(isBubble?map.bubbles[id]:map.groups[id]);
     if(!obj)return;
-    sheet.replaceChildren();sheet.hidden=false;
+    sheet.replaceChildren();sheet.hidden=false;sheet.scrollTop=0;
     const heading=document.createElement('h3');heading.textContent=isNew?'그룹 만들기':isBubble?'대화 편집':'그룹 편집';sheet.append(heading);
     function field(tag,label,value){
       const wrap=document.createElement('label'),input=document.createElement(tag);
       wrap.textContent=label;input.value=value;wrap.append(input);sheet.append(wrap);return input;
+    }
+    let tools;
+    if(isBubble){
+      tools=line(sheet,'','actions');
+      control(tools,'대화 교체',()=>chooseConversation(obj));
+      const count=Orbit.past(map,id).length;
+      if(count){
+        control(tools,'이전 대화 기록 ('+count+')',()=>pastConversations(obj));
+        line(sheet,'대표 대화 · '+(obj.activeTitle || obj.name),'muted');
+      }
     }
     const name=field('input','이름',obj.name);name.required=true;name.maxLength=300;
     let desc,group,color;
@@ -254,6 +377,14 @@
       group=field('select','그룹','');
       for(const g of Object.values(map.groups))group.add(new Option(g.name,g.id));
       group.value=obj.group;
+      const checkDraft=()=>{
+        const dirty=name.value!==obj.name || desc.value!==obj.description || group.value!==obj.group;
+        for(const button of tools.children){
+          button.disabled=dirty;
+          button.title=dirty?'편집 내용을 먼저 저장하세요.':'';
+        }
+      };
+      for(const field of [name,desc,group])field.oninput=checkDraft;
     }else{color=field('input','그룹 색상',obj.color);color.type='color';color.value=obj.color}
     const row=document.createElement('div');row.className='actions';sheet.append(row);
     function action(text,cls,fn){
@@ -263,7 +394,7 @@
     action('취소','',()=>sheet.hidden=true);
     if(!isNew && (isBubble||id!=='inbox')){
       const remove=action(isBubble?'지도에서 제거':'그룹 삭제','danger',async()=>{
-        if(!remove.dataset.confirm){remove.dataset.confirm='1';remove.textContent=isBubble?'제거 확인':'미분류로 옮기고 삭제';return}
+        if(!remove.dataset.confirm){remove.dataset.confirm='1';remove.textContent=isBubble?(Orbit.past(map,id).length?'기록 포함 제거':'제거 확인'):'미분류로 옮기고 삭제';return}
         await send(isBubble?'remove':'deleteGroup',{id});sheet.hidden=true;
       });
     }
