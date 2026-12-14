@@ -28,5 +28,15 @@ footer{height:32px;border-top:1px solid #313e55;color:#b4c2d6;font-size:10px}foo
 .sheet :is(input,textarea,select){width:100%;background:#0d1524;border:1px solid #465572;border-radius:6px;padding:5px 8px}.sheet input[type=color]{padding:2px;width:65px}
 .sheet textarea{resize:vertical}.actions{display:flex;gap:5px;align-items:center}.actions button,.restore{border:1px solid #53637c;padding:5px 8px}.save{background:#34685f}.danger{color:#ffb6ba}
 .tip{position:absolute;left:8px;bottom:37px;max-width:94%;background:#26344b;border-radius:7px;padding:5px 8px;pointer-events:none}
+.welcome{position:absolute;inset:0;z-index:4;padding:16px 18px;overflow:auto;overscroll-behavior:contain;background:#131e32;color:#edf4ff;word-break:keep-all}
+.welcome strong{color:#9ce3de;font-size:14px}
+.welcome h2{margin:6px 0;font-size:17px;line-height:1.4}
+.welcome p{margin:7px 0;line-height:1.55;color:#cedbed}
+.welcome small{display:block;font-size:11px;color:#b2c4db;margin-top:9px}
+.choices{display:flex;flex-wrap:wrap;gap:7px;margin-top:14px}
+.choices button{flex:1 1 135px;padding:8px 4px;border:1px solid #63809c;font-weight:600;background:#243653}
+.choices .enableSync{background:#9ce3de;color:#102135;border-color:#9ce3de}
+.choices button:hover{filter:brightness(1.12)}
+.choices button:disabled{opacity:.65}
 [hidden]{display:none!important}
 `;

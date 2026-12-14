@@ -1,0 +1,16 @@
+:root {color-scheme:dark;background:#0e1625;color:#edf4ff;font:15px/1.65 system-ui,sans-serif}
+main {max-width:680px;margin:40px auto;padding:0 20px 60px}
+header,.actions {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header {font-size:19px;font-weight:700;color:#9ce2d7}
+h1 {font-size:30px;margin:22px 0 4px}
+h2 {font-size:19px;margin:0}
+section {background:#162237;border:1px solid #30425c;border-radius:16px;padding:22px;margin:18px 0}
+p {color:#bdcce0;margin:12px 0;word-break:keep-all}
+button {font:inherit;font-weight:600;background:#253955;color:#eaf4ff;border:1px solid #436182;padding:8px 14px;border-radius:9px;cursor:pointer}
+#toggle,#export {background:#a2e8dc;color:#10232a}
+#state {color:#9ce2d7;font-size:14px;margin-left:8px}
+button:disabled {opacity:.48;cursor:default}
+button:hover {border-color:white}
+#usage {font-size:13px}
+#warning {color:#ffcf95}
+output:not(:empty) {display:block;position:sticky;bottom:14px;padding:14px;background:#283e55;border-radius:12px}

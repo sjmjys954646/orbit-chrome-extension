@@ -13,6 +13,12 @@ Place conversations on a map, leave a note about your next step, and jump back t
 
 No build step, API key, or server is required. The interface currently uses Korean labels. The guide and captions below are in English.
 
+## Sync maps across computers
+
+Use the same Orbit extension ID on both computers. The easiest route is to install the same Chrome Web Store item on each computer. Sign in to the same Chrome account, enable extension sync and select **동의하고 동기화 켜기** (Agree and enable sync) in the first-run prompt on each device. Select **이 기기에서만 사용** (Use on this device only) to stay local. You can change this under ⚙ at any time. Start with the computer that has your preferred layout.
+
+Sync is optional and off by default. If enabled, Chrome Sync receives conversation IDs, URLs, titles, notes, group details, positions and hidden IDs. Open tabs, zoom, viewport and panel geometry stay specific to each device. [Read the migration and recovery guide](docs/GUIDE.md#moving-an-existing-map) before switching from a development install.
+
 ## Feature walkthroughs
 
 Open a feature to see its animated preview or follow its MP4 link to play it at full size. The clips show the shipped map interface with sample conversations. Tab switching and reopening use simulated browser state in the recording.

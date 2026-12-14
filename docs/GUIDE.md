@@ -4,6 +4,8 @@
 
 Extract the repository, open `chrome://extensions`, enable Developer mode, choose **Load unpacked**, and select the **extension** directory. Refresh any ChatGPT pages that were already open. Keep the directory on disk. After changing the code, reload Orbit on the extensions page and refresh the affected tabs.
 
+When the map first opens, choose **동의하고 동기화 켜기** to use Chrome Sync or **이 기기에서만 사용** to keep changes local. Orbit waits for consent before syncing. The choice applies to this installation across tabs. A saved choice from 1.1.0 is respected. Open ⚙ to change it later. When moving from an unpacked extension to the Web Store, choose local mode first and import the original map before linking the store copy.
+
 ## Reading the map
 
 A bubble is created when a conversation appears in the visible ChatGPT sidebar or an open ChatGPT tab in the same Chrome profile, including another window. Its conversation ID joins the two sources. Scrolling the sidebar can reveal more conversations. Closing a tab keeps its bubble in place. New conversations start in **미분류** (Inbox).
@@ -36,6 +38,23 @@ A blank new chat needs a conversation URL before Orbit can register it. Hover ov
 
 ## Storage and limits
 
-Changes are shared across ChatGPT tabs in the same Chrome profile. Group and bubble coordinates, notes, camera and panel settings are saved locally. The pencil state and unfinished edit forms are per-tab. The extension does not read all historical chats or send notes to a server.
+Changes are shared across ChatGPT tabs in the same Chrome profile. Group and bubble coordinates, notes, camera and panel settings are saved locally. The pencil state and unfinished edit forms are per-tab. The extension only registers visible conversations and open tabs. Enabling optional sync shares map data, including notes, through Google Chrome Sync.
 
 The sidebar depends on ChatGPT’s page layout. If a sidebar conversation is missed, opening its conversation URL in a tab also registers it. A removed or inaccessible ChatGPT conversation cannot be recovered by reopening its saved URL. Multiple ChatGPT accounts using one Chrome profile share one map. Discarding or uninstalling the profile’s extension removes its data.
+
+## Moving an existing map
+
+1. Keep the old extension installed. For an unpacked copy, replace the files **inside the original directory containing manifest.json** with the files from the new extension directory. Keep its path intact, reload that extension and refresh your ChatGPT page.
+2. Open **⚙ → 지도 내보내기** (Export map). Keep the JSON file private. If two copies of Orbit are installed, use the extension options link on the correct card at chrome://extensions.
+3. Open the destination installation running 1.1.0 or later. Export its map too, then choose **파일 가져오기** (Import file) and select the source JSON. Existing destination classifications, explicit names and nonempty notes take precedence. Import adds missing records and fills in missing details.
+4. Verify the groups and notes before switching over. A store installation and an unpacked development installation generally have different extension IDs and independent storage.
+
+## Sharing a map
+
+Start on your primary device. Enable Chrome extension sync under the same Google account on both devices. Use the same published extension ID. Select **동의하고 동기화 켜기** (Agree and enable sync) in the first-run prompt or under ⚙ on each computer. Chrome determines when data reaches other devices. The usage indicator describes the local Chrome Sync area and cannot confirm remote delivery.
+
+First connection keeps distinct records and favors established classifications over automatically discovered bubbles. Different edits to the same bubble or group can conflict. After linking, the newer record wins, with a deterministic tie-break. If clocks differ, an edit from a machine with a later clock can take precedence. When two incoming objects share an exact slot, the new object may be offset to make it visible.
+
+Chrome Sync allows 100 KiB total, 8 KiB per item and 512 items. Orbit uses one entry per group or conversation, including deletion markers. If a quota or network issue prevents a write, the local map and revision data are retained. Shorten long notes or remove unnecessary bubbles to reduce byte usage, then choose **다시 동기화**. Removing items leaves markers and does not free item slots. For large maps use JSON transfer with Orbit sync off.
+
+**이 기기에서 끄기** pauses this installation. Changes made while paused are eligible to upload when you reconnect. **사본 내보내기** exports the snapshot taken before the last connection or import. To swap that snapshot with the current map, pause sync and choose **이전 지도 복원**. Reconnecting can publish the restored version. **사본 삭제** removes the snapshot.

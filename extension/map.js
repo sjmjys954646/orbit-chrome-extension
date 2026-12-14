@@ -5,6 +5,7 @@
   root.innerHTML=`<style>${orbitCSS}</style>
   <section class="panel" aria-label="대화 미니맵">
     <header><span class="orbitIcon">◎</span><strong>Orbit</strong><small>대화 지도</small><span class="spacer"></span>
+    <button class="settings" title="동기화 및 백업" aria-label="동기화 및 백업">⚙</button>
     <button class="plus" title="그룹 만들기" aria-label="그룹 만들기">＋</button>
     <button class="edit" title="편집 모드" aria-label="편집 모드" aria-pressed="false">✎</button>
     <button class="fold" title="접기" aria-label="접기">−</button></header>
@@ -12,6 +13,19 @@
     <footer><span class="level"></span><span class="spacer"></span><button class="minus" title="축소">−</button><span class="percent"></span><button class="zoom" title="확대">＋</button><button class="home" title="미분류로 이동">⌂</button></footer>
     <div class="tip" role="status" hidden></div><div class="grip nw" title="왼쪽 위로 크기 조절"></div><div class="grip se" title="크기 조절"></div>
     <form class="sheet" hidden></form>
+    <section class="welcome" role="dialog" aria-labelledby="syncTitle" aria-describedby="syncInfo" hidden>
+      <strong>◎ Orbit</strong>
+      <h2 id="syncTitle">다른 기기에서도 이 지도를 쓸까요?</h2>
+      <div id="syncInfo">
+        <p>동의하면 대화 ID·주소·제목, 메모, 그룹·좌표, 숨김 ID와 변경 정보를 Google의 Chrome 동기화 저장소에 전송합니다.</p>
+        <p>같은 Google 계정으로 두 기기에서 Chrome 확장 프로그램 동기화와 Orbit 동기화를 켜세요. 열린 탭과 화면 설정은 기기별로 유지됩니다.</p>
+      </div>
+      <div class="choices">
+        <button class="localOnly">이 기기에서만 사용</button>
+        <button class="enableSync">동의하고 동기화 켜기</button>
+      </div>
+      <small role="status">나중에 ⚙ 설정에서 변경할 수 있습니다.</small>
+    </section>
   </section><button class="launcher" hidden title="대화 지도 펼치기"><span class="orbitIcon">◎</span> Orbit</button>`;
   document.documentElement.append(host);
   const $=s=>root.querySelector(s);
@@ -30,11 +44,43 @@
       return r.data;
     } catch(e){tip('Orbit · '+e.message);throw e}
   }
+  const welcome = $('.welcome');
+  let initialized = false;
+  let choiceMade = false;
+  function updateWelcome() {
+    const show = initialized && !choiceMade && !frame.fold && !document.hidden && document.hasFocus();
+    welcome.hidden = !show;
+    for (const child of $('.panel').children) {
+      if (child !== welcome) child.inert = show;
+    }
+  }
+  async function decide(event,enable) {
+    if (!event.isTrusted || welcome.hidden || choiceMade) return;
+    const buttons = welcome.querySelectorAll('button');
+    for (const button of buttons) button.disabled = true;
+    try {
+      const result = await send('firstSyncChoice',{enable});
+      accept(result);
+      tip(result.syncIssue || (result.linked ? '자동 동기화를 켰습니다.' : '이 기기에만 저장합니다.'));
+    } catch {
+      welcome.querySelector('small').textContent = '저장에 실패했습니다. 다시 선택해 주세요.';
+    } finally {
+      for (const button of buttons) button.disabled = false;
+    }
+  }
+  $('.localOnly').onclick = event => decide(event,false);
+  $('.enableSync').onclick = event => decide(event,true);
+  window.addEventListener('focus',updateWelcome);
+  window.addEventListener('blur',updateWelcome);
+  window.addEventListener('pageshow',updateWelcome);
+  document.addEventListener('visibilitychange',updateWelcome);
+
   function layout() {
     const w=frame.fold?96:clamp(frame.w,Math.min(260,innerWidth),innerWidth);
     const h=frame.fold?40:clamp(frame.h,Math.min(190,innerHeight),innerHeight);
     Object.assign(host.style,{width:w+'px',height:h+'px',right:clamp(frame.right,0,innerWidth-w)+'px',bottom:clamp(frame.bottom,0,innerHeight-h)+'px'});
     $('.launcher').hidden=!frame.fold; $('.panel').hidden=frame.fold;
+    updateWelcome();
   }
   function updateFrame(patch) {
     Object.assign(frame,patch);layout();return send('frame',{patch});
@@ -185,6 +231,7 @@
     }else if(d.id && e.type!=='pointercancel')await activate(d.kind,d.id);
   }
   root.addEventListener('pointerup',pointerEnd);root.addEventListener('pointercancel',pointerEnd);
+  $('.settings').onclick=()=>send('options');
   $('.plus').onclick=()=>editor('new');
   $('.edit').onclick=()=>{editing=!editing;$('.edit').setAttribute('aria-pressed',editing);draw();if(editing)tip('버블이나 그룹을 클릭해 편집하세요.')};
   $('.zoom').onclick=()=>zoomAt(1.25);$('.minus').onclick=()=>zoomAt(.8);
@@ -244,6 +291,11 @@
   root.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape')sheet.hidden=true});
   root.addEventListener('keyup',e=>e.stopPropagation());
   function accept(data){
+    if(typeof data.linked === 'boolean') choiceMade = true;
+    if('syncIssue' in data){
+      $('.settings').textContent=data.syncIssue?'⚠':'⚙';
+      $('.settings').title=data.syncIssue||'동기화 및 백업';
+    }
     if(data.map)map=data.map;
     if(data.opened)opened=new Set(data.opened);
     if(data.view && !dirty && drag?.type!=='sky')view={...data.view};
@@ -251,11 +303,17 @@
     layout();draw();
   }
   chrome.storage.onChanged.addListener((changes,area)=>{
-    if(area==='local')accept(Object.fromEntries(Object.entries(changes).map(([k,v])=>[k,v.newValue])));
+    if(area!=='local')return;
+    const relevant=Object.entries(changes).filter(([key])=>['map','opened','frame','view','syncIssue','linked'].includes(key));
+    if(relevant.length)accept(Object.fromEntries(relevant.map(([k,v])=>[k,v.newValue])));
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden)flush();else draw()});
   window.addEventListener('resize',()=>{layout();draw()});
   window.addEventListener('popstate',draw);
   document.addEventListener('orbit-location',draw);
-  layout();send('start').then(data=>accept(data));
+  layout();
+  send('start').then(data=>{
+    initialized = true;
+    accept(data);
+  });
 })();

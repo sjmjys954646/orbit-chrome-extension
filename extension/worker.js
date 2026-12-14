@@ -1,4 +1,5 @@
 importScripts('model.js');
+importScripts('sync.js');
 const {initial,conversation,discover,own,assign,inbox,clamp}=Orbit;
 const chatTabs=()=>chrome.tabs.query({url:'https://chatgpt.com/*'});
 const recentlyCreated=new Map();
@@ -19,7 +20,7 @@ async function refresh() {
   const patch={};
   if (discover(map,items)) patch.map=map;
   if (JSON.stringify(ids)!==JSON.stringify(opened)) patch.opened=ids;
-  if (Object.keys(patch).length) await chrome.storage.local.set(patch);
+  if (Object.keys(patch).length) await Workspace.save(patch,true);
 }
 for (const event of [chrome.tabs.onRemoved,chrome.tabs.onReplaced,chrome.runtime.onStartup,chrome.runtime.onInstalled])
   event.addListener(()=>{serial(refresh)});
@@ -28,10 +29,23 @@ chrome.tabs.onUpdated.addListener((id,change)=>{
 });
 const validPoint=p=>Number.isFinite(p.x)&&Number.isFinite(p.y);
 async function handle(m,sender) {
+  if (sender.url === chrome.runtime.getURL('options.html')) return Workspace.settings(m);
   if (!sender.tab || sender.origin!=='https://chatgpt.com') throw Error('지원하지 않는 페이지');
+  if (m.type==='firstSyncChoice') {
+    if (typeof m.enable !== 'boolean' || sender.frameId !== 0) throw Error('잘못된 선택입니다.');
+    // The worker queue serializes competing choices from multiple windows.
+    // Presence of either boolean also covers decisions made in v1.1.0.
+    const {linked} = await chrome.storage.local.get('linked');
+    if (typeof linked !== 'boolean') {
+      await Workspace.settings({type:m.enable ? 'enable' : 'pause'});
+    }
+    return chrome.storage.local.get(['linked','syncIssue']);
+  }
+  if (m.type==='options') return chrome.runtime.openOptionsPage();
   if (m.type==='start') {
     await refresh();
-    return chrome.storage.local.get(null);
+    await Workspace.reconcile();
+    return chrome.storage.local.get(['map','opened','frame','view','linked','syncIssue']);
   }
   if (m.type==='view' || m.type==='frame') {
     const key=m.type;
@@ -71,7 +85,7 @@ async function handle(m,sender) {
       const id=crypto.randomUUID();
       const n=map.nextGroup++;
       map.groups[id]={id,name:m.name,color:m.color,x:((n-1)%3+1)*590,y:Math.floor((n-1)/3)*420};
-      await chrome.storage.local.set({map,view:{x:map.groups[id].x,y:map.groups[id].y+45,z:.95}});
+      await Workspace.save({map,view:{x:map.groups[id].x,y:map.groups[id].y+45,z:.95}});
       return;
     }
     case 'editGroup': if (!g) return; Object.assign(g,m.patch); break;
@@ -95,9 +109,14 @@ async function handle(m,sender) {
     case 'restore': map.hidden={}; break;
     default: throw Error('알 수 없는 작업');
   }
-  await chrome.storage.local.set({map});
+  await Workspace.save({map},m.type==='scan');
 }
 chrome.runtime.onMessage.addListener((m,sender,reply)=>{
   serial(()=>handle(m,sender)).then(data=>reply({ok:true,data}),e=>reply({ok:false,error:e.message}));
   return true;
 });
+
+chrome.storage.onChanged.addListener((changes,area)=>{
+  if (area==='sync' && Object.keys(changes).some(Workspace.isRecord)) serial(Workspace.reconcile);
+});
+chrome.runtime.onStartup.addListener(()=>{serial(Workspace.reconcile)});

@@ -1,6 +1,6 @@
 # Orbit privacy policy
 
-Effective December 11, 2026 · Version 1.0.1
+Orbit 1.0.1, 1.1.0 and 1.1.1 · Updated December 14, 2026
 
 Orbit uses information from chatgpt.com to build a local map of conversations and open the conversation you select.
 
@@ -11,11 +11,15 @@ Orbit uses information from chatgpt.com to build a local map of conversations an
 | Bubble and group positions, map center and zoom, panel size, position and collapsed state | Restore the layout and keep open ChatGPT tabs in the same browser profile in sync |
 | IDs of conversations removed from the map | Prevent automatic rediscovery until you choose to restore hidden conversations |
 
-**Storage and sharing.** Orbit keeps this information in the extension’s local storage in your Chrome profile. The developer does not receive or sell map data. Orbit uses no external backend, advertising, analytics or cross-device sync. When you open a conversation, Chrome accesses its chatgpt.com URL. ChatGPT’s own data handling is governed by its service policies.
+**Storage and sharing.** Orbit keeps this information in the extension’s local storage in your Chrome profile. The developer does not receive or sell map data. Orbit uses no developer backend, advertising or analytics. Version 1.0.1 stores its map locally. Versions 1.1.0 and 1.1.1 default to local use and offer optional Chrome Sync. Version 1.1.1 asks once on first use if no choice has been recorded. Each installation saves your preference locally. You can change it in settings. When you open a conversation, Chrome accesses its chatgpt.com URL. ChatGPT’s own data handling is governed by its service policies.
+
+**Optional Chrome Sync.** Enabling map sync submits conversation IDs, chat URLs, titles, custom labels and notes, group names, colors, membership, coordinates, hidden IDs and revision metadata to Chrome’s sync storage. With Chrome Sync enabled, Google processes this data to synchronize the workspace across devices signed in to the same Chrome account. Chrome may deliver a stored copy to the same extension ID on other synced browsers. Orbit only applies those changes after you enable the feature locally. Open-tab status, panel geometry, zoom, viewport and backup snapshots remain on the device. Turning off Orbit sync stops this installation from applying or publishing changes. It does not erase copies already stored in Chrome Sync or on other devices.
+
+**Backups.** Before enabling sync or merging a file, Orbit saves one local snapshot, replacing the previous snapshot. You can download, restore or delete it in settings. A downloaded JSON file contains your map, including titles, links, notes and hidden IDs. You control where the file is saved and who can access it. Imported data becomes part of your map and will sync if enabled.
 
 **Scope.** Orbit reads conversation links and titles. It does not collect message bodies, cookies, passwords or browsing history from other sites. Notes contain whatever you enter. Switching ChatGPT accounts in the same Chrome profile retains the same local map.
 
-**Removal.** Removing a bubble deletes its title, notes and position and leaves its ID on the hidden list. The restore action in the Inbox group editor clears that list. Eligible conversations may then be rediscovered. Uninstalling Orbit clears its extension-local data for that profile. Map actions do not delete ChatGPT conversations.
+**Removal.** Removing a bubble removes its contents from the active map and leaves its ID on the hidden list. The Inbox restore action clears the hidden list. Sync may retain IDs and revision markers for removed or restored items to prevent stale devices from reversing those changes. Previous backups may include removed contents until replaced or deleted. Eligible conversations may then be rediscovered. Uninstalling Orbit clears its extension-local data for that profile. Map actions do not delete ChatGPT conversations.
 
 **Limited use.** Information obtained from Chrome APIs is used only for the conversation map and tab navigation, in accordance with the Chrome Web Store User Data Policy, including its Limited Use requirements.
 

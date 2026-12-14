@@ -7,6 +7,7 @@ root = Path(__file__).resolve().parents[1]
 extension = root / "extension"
 manifest = json.loads((extension / "manifest.json").read_text(encoding="utf-8"))
 files = {"manifest.json", manifest["background"]["service_worker"], *manifest["icons"].values()}
+files.update({"sync.js", manifest["options_page"], "options.css", "options.js"})
 for block in manifest["content_scripts"]:
     files.update(block.get("js", []))
     files.update(block.get("css", []))

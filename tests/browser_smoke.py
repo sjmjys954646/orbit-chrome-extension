@@ -26,6 +26,9 @@ with TemporaryDirectory() as profile, sync_playwright() as engine:
     a = ctx.pages[0]
     a.goto(BASE + "alpha")
     app = panel(a)
+    expect(app.locator(".welcome")).to_be_visible()
+    app.locator(".localOnly").click()
+    expect(app.locator(".welcome")).to_be_hidden()
     beta = app.locator('.node[data-id="beta"]')
     expect(beta).to_have_count(1)
     assert "closed" in beta.get_attribute("class")
@@ -33,6 +36,7 @@ with TemporaryDirectory() as profile, sync_playwright() as engine:
         beta.click()
     b = event.value
     expect(b).to_have_url(BASE + "beta")
+    expect(panel(b).locator(".welcome")).to_be_hidden()
     expect(panel(b).locator('.current[data-id="beta"]')).to_have_count(1)
     a.evaluate("window.testMarker=42")
     panel(b).locator('.open[data-id="alpha"]').click()
@@ -65,5 +69,6 @@ with TemporaryDirectory() as profile, sync_playwright() as engine:
     a.goto(BASE+"alpha")
     expect(panel(a).locator(".percent")).to_have_text(percent)
     expect(panel(a).locator(".desc")).to_have_text("Remember this")
+    expect(panel(a).locator(".welcome")).to_be_hidden()
     ctx.close()
     print("Browser smoke test passed")
